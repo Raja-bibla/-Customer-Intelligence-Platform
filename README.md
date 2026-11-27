@@ -1,214 +1,938 @@
+
+<div align="center">
+
 # Customer Intelligence Platform
 
-**Segmentation, Churn Prediction, LTV Modeling & Retention Recommendations — built end-to-end on the Telco Customer Churn dataset.**
+### End-to-End Machine Learning for Customer Analytics
 
-> Can we identify high-value customers who are likely to churn, and recommend the most profitable retention strategy for each customer segment?
+A predictive analytics platform combining unsupervised
+customer segmentation, imbalanced classification,
+regression, explainable AI and automated retention
+recommendations.
 
-This project is a full data science pipeline — from raw data to an interactive Streamlit dashboard — that answers that question. It combines RFM-based customer segmentation, an XGBoost churn classifier, an XGBoost LTV regressor, SHAP explainability, and a rules-based recommendation engine into one coherent business narrative: **segment → churn risk → LTV → recommended action.**
+![Python](https://img.shields.io/badge/Python-3776AB?style=for-the-badge&logo=python&logoColor=white)
+![XGBoost](https://img.shields.io/badge/XGBoost-FF6600?style=for-the-badge)
+![Scikit Learn](https://img.shields.io/badge/Scikit--learn-F7931E?style=for-the-badge&logo=scikit-learn&logoColor=white)
+![Pandas](https://img.shields.io/badge/Pandas-150458?style=for-the-badge&logo=pandas)
+![SHAP](https://img.shields.io/badge/Explainable_AI-SHAP-8B5CF6?style=for-the-badge)
+![Streamlit](https://img.shields.io/badge/Streamlit-FF4B4B?style=for-the-badge&logo=streamlit)
+![Pytest](https://img.shields.io/badge/Testing-Pytest-059669?style=for-the-badge)
 
----
+**Unsupervised Learning · Gradient Boosting ·
+Feature Engineering · Predictive Analytics · Explainable AI**
 
-## Table of Contents
+[Overview](#overview) •
+[Architecture](#system-architecture) •
+[ML Methodology](#machine-learning-methodology) •
+[Results](#model-performance) •
+[Installation](#getting-started)
 
-- [Overview](#overview)
-- [Dataset & Synthetic Feature Disclosure](#dataset--synthetic-feature-disclosure)
-- [Methodology](#methodology)
-  - [1. Data Cleaning](#1-data-cleaning)
-  - [2. Feature Engineering — RFM & Behavioral Features](#2-feature-engineering--rfm--behavioral-features)
-  - [3. Customer Segmentation](#3-customer-segmentation)
-  - [4. Churn Prediction](#4-churn-prediction)
-  - [5. LTV Prediction](#5-ltv-prediction)
-  - [6. Explainability (SHAP)](#6-explainability-shap)
-  - [7. Churn Risk × LTV Priority Matrix](#7-churn-risk--ltv-priority-matrix)
-- [Dashboard](#dashboard)
-- [Project Structure](#project-structure)
-- [Getting Started](#getting-started)
-- [Example Insights](#example-insights)
-- [Known Limitations & Caveats](#known-limitations--caveats)
-- [Tech Stack](#tech-stack)
+</div>
 
 ---
 
 ## Overview
 
-Telecom subscription businesses lose significant revenue to churn, but not every churning customer is equally worth saving. This project builds a pipeline that:
+Customer churn is a major challenge for subscription-based
+businesses. However, predicting churn alone is insufficient
+for determining an effective retention strategy.
 
-1. **Segments** customers using RFM (Recency, Frequency, Monetary) analysis and K-Means clustering
-2. **Predicts churn risk** with an XGBoost classifier, tuned for recall on the minority (churn) class
-3. **Predicts 12-month customer lifetime value (LTV)** with an XGBoost regressor
-4. **Explains predictions** with SHAP, at both the global and individual-customer level
-5. **Recommends an action per customer** using a Churn Risk × LTV priority matrix, so retention spend goes where it has the most business impact
-6. Ties it all together in a **6-page interactive Streamlit dashboard**
+A business must also understand customer behavior, projected
+customer value and the relative priority of different
+retention interventions.
 
-The project prioritizes a correct, leakage-free, end-to-end pipeline and a clear business narrative over speed — every modeling decision below is deliberate and documented so it can hold up under interview-level scrutiny.
+This project combines multiple machine learning methodologies
+into an integrated customer intelligence pipeline.
 
----
+The system addresses four primary questions:
 
-## Dataset & Synthetic Feature Disclosure
+- What behavioral segments exist within the customer base?
+- Which customers exhibit elevated churn risk?
+- What is their projected 12-month customer value?
+- Which customers should receive prioritized retention support?
 
-- **Source**: [Telco Customer Churn dataset (Kaggle)](https://www.kaggle.com/datasets/blastchar/telco-customer-churn) — 7,043 customers, 21 original columns.
-- **Data quirk handled**: 11 rows have a blank `TotalCharges` value, all belonging to brand-new customers (`tenure == 0`). These are coerced to numeric and imputed to `0.0` rather than dropped, since dropping would discard otherwise-complete records over a single explainable field.
-
-**⚠️ Important disclosure:** The raw Telco dataset has no transaction log or forward-looking revenue field, so it can't natively support RFM analysis or LTV modeling. To build those components, this project generates **synthetic-but-realistically-distributed behavioral features** (e.g. session duration, days since last activity, spend trend) and a **synthetic LTV target** (`future_ltv_12m`). This is a deliberate, disclosed design choice made to simulate what a richer real-world dataset would contain — not an attempt to pass off simulated data as real.
-
-- Every synthetic column is generated as a function of real columns (`tenure`, `MonthlyCharges`, `Contract`, `InternetService`) plus fixed-seed randomness — **never** as a function of the `Churn` label itself, to avoid leaking the target into feature generation.
-- `Churn` is used *after* generation only, to sanity-check that the resulting distributions are directionally plausible (e.g. do churners skew toward lower recent activity?).
-- The LTV target `future_ltv_12m` is explicitly a **disclosed simulated proxy**, not observed revenue — see [LTV Prediction](#5-ltv-prediction) below for the exact formula.
+The resulting workflow connects predictive modeling
+with interpretable business decision support.
 
 ---
 
-## Methodology
+## Project Highlights
+
+| Component | Implementation |
+| :--- | :--- |
+| Dataset | Telco Customer Churn |
+| Customer records | 7,043 |
+| Original dataset columns | 21 |
+| Segmentation | K-Means clustering |
+| Behavioral modeling | RFM analysis |
+| Classification | XGBoost |
+| Regression | XGBoost |
+| Imbalance handling | Fold-specific class weighting |
+| Cross-validation | 5-fold |
+| Stacking feature | Out-of-fold churn predictions |
+| Explainability | SHAP TreeExplainer |
+| Recommendations | Six-cell priority matrix |
+| Interface | Six-page Streamlit dashboard |
+| Testing | Pytest |
+
+---
+
+## Recorded Model Results
+
+| Metric | Result |
+| :--- | ---: |
+| Churn recall — cross-validation | 72.66% |
+| Churn ROC-AUC — cross-validation | 0.8289 |
+| Churn average precision — cross-validation | 0.6255 |
+| LTV test R² | 0.5886 |
+| LTV test MAE | 171.00 |
+| LTV test RMSE | 246.24 |
+
+These metrics are taken from saved notebook outputs
+in the original implementation.
+
+They have not been independently reproduced in this
+imported repository.
+
+The LTV target is simulated and should not be interpreted
+as observed future customer revenue.
+
+---
+
+## System Architecture
+
+```mermaid
+flowchart TD
+    A[Raw Telco Customer Dataset] --> B[Data Cleaning]
+    B --> C[Behavioral Feature Engineering]
+    C --> D[RFM Scoring]
+
+    D --> E[K-Means Clustering]
+    E --> F[Customer Segments]
+
+    F --> G[XGBoost Churn Classifier]
+    G --> H[Churn Risk Scores]
+
+    G --> I[Out-of-Fold Predictions]
+    I --> J[XGBoost LTV Regressor]
+
+    F --> J
+    J --> K[Predicted Customer Value]
+
+    H --> L[Churn Risk x LTV Matrix]
+    K --> L
+
+    G --> M[SHAP Explainability]
+    J --> M
+
+    L --> N[Retention Recommendations]
+    M --> O[Streamlit Analytics Dashboard]
+    N --> O
+```
+
+The architecture separates data preparation,
+feature engineering, predictive modeling,
+interpretability and business decision logic.
+
+---
+
+## Dataset
+
+The original implementation uses the Telco Customer Churn
+dataset containing 7,043 customer records.
+
+### Original Data Categories
+
+| Category | Example Attributes |
+| :--- | :--- |
+| Customer demographics | Gender, SeniorCitizen |
+| Account information | Tenure, Contract |
+| Billing information | MonthlyCharges, TotalCharges |
+| Services | InternetService, PhoneService |
+| Customer outcome | Churn |
+
+Original dataset:
+
+[Telco Customer Churn — Kaggle](https://www.kaggle.com/datasets/blastchar/telco-customer-churn)
+
+### Synthetic Feature Disclosure
+
+The raw dataset does not contain historical transaction
+logs or observed future customer revenue.
+
+Consequently, the implementation generates simulated
+behavioral features and a synthetic 12-month LTV target.
+
+Examples include:
+
+- Average session duration.
+- Days since last activity.
+- Active days within a 90-day window.
+- Monthly spending trend.
+
+The synthetic behavioral feature generation uses existing
+customer attributes and fixed-seed randomness without
+directly conditioning those features on the churn label.
+
+The synthetic LTV target is intentionally constructed
+using the actual churn outcome.
+
+This is a methodological demonstration and not evidence
+of real-world future revenue forecasting accuracy.
+
+---
+
+## Machine Learning Methodology
 
 ### 1. Data Cleaning
-`src/preprocessing.py` coerces `TotalCharges` to numeric and imputes the 11 blank/whitespace rows (all `tenure == 0`) to `0.0`.
 
-### 2. Feature Engineering — RFM & Behavioral Features
-`src/feature_engineering.py` generates 7 synthetic behavioral columns (e.g. `avg_session_duration_min`, `days_since_last_activity`, `days_active_last_90d`, `monthly_spend_trend_pct`) and derives RFM scores from them:
+The preprocessing pipeline converts TotalCharges into
+a numeric representation and handles missing values.
 
-| RFM Component | Derived From | Notes |
-|---|---|---|
-| **Recency** | `days_since_last_activity` (inverted) | Fewer days since last activity → higher score |
-| **Frequency** | `days_active_last_90d` | More active days in the window → higher score |
-| **Monetary** | `MonthlyCharges` | Real (non-synthetic) column |
+The original documentation identifies 11 records with
+blank TotalCharges values corresponding to customers
+with zero tenure.
 
-Each component is scored on a 1–5 scale using quintiles (`pd.qcut`, with a percentile-rank fallback for low-variance columns), then combined into an `RFM_Score` (e.g. `"543"`) and an `RFM_Segment` label.
-
-### 3. Customer Segmentation
-`src/segmentation.py` runs **K-Means clustering** on the RFM scores. The number of clusters (`k`) is chosen using both the **Elbow Method** and **Silhouette Score** (tested across k = 3–8), not hardcoded. Resulting clusters are mapped to a fixed business-friendly taxonomy — **Champions, Loyal Customers, At Risk, New/Low Engagement, Lost** — based on which archetype each cluster's RFM profile is closest to. A cluster that doesn't clearly match any archetype is flagged rather than force-labeled.
-
-### 4. Churn Prediction
-`src/churn_model.py` trains an **XGBoost classifier** (`enable_categorical=True`, `tree_method="hist"`) to predict churn probability.
-
-- **Class imbalance** (~26.5% positive class) handled via `scale_pos_weight`, recomputed from each training fold's own rows — never from the full dataset — to avoid leakage.
-- **Evaluation**: Stratified 5-fold CV, reporting **Recall, ROC-AUC, and PR-AUC** — not raw accuracy, since a missed churner costs more than a wasted retention offer, and PR-AUC is the more honest metric under class imbalance.
-- **Calibration caveat**: `scale_pos_weight` improves minority-class recall but skews predicted probabilities away from true calibrated probabilities. The 0.5 threshold is used for **ranking/prioritization**, not as a literal probability.
-- Achieves ~0.73 recall, ~0.83 ROC-AUC, ~0.63 PR-AUC on cross-validation.
-
-### 5. LTV Prediction
-`src/ltv_model.py` trains an **XGBoost regressor** to predict `future_ltv_12m`, a disclosed synthetic proxy target:
-
-```
-future_ltv_12m = (MonthlyCharges × 12) × retention_multiplier + noise
-```
-
-- `retention_multiplier` is much lower for churned customers (truncated future spend) and near/above 1.0 for retained customers with stable or growing spend trends.
-- Gaussian noise (~7.5% of base value) ensures the target isn't a deterministic function of its own inputs.
-- **Leakage guardrails**: the ground-truth `Churn` label is excluded from the regressor's feature set — only the churn classifier's **out-of-fold predicted probability** is allowed in as a churn-signal feature. `TotalCharges` is also excluded (collinear with `tenure × MonthlyCharges`).
-- **Evaluation**: MAE, RMSE, R² (MAPE as an extra). Test R² ≈ 0.59 — deliberately well below the ~0.99 a naive `tenure × MonthlyCharges` reconstruction would produce, confirming the model is learning from segment/behavioral drivers rather than reconstructing its own target formula.
-- Predicted LTV is bucketed into three tiers: **High (top 25%)**, **Medium (50th–74th percentile)**, **Low (bottom 50%)**.
-
-### 6. Explainability (SHAP)
-`src/explainability.py` uses `shap.TreeExplainer` (works for both the churn classifier and LTV regressor, since both are XGBoost tree models) to generate:
-- **Global** feature importance (mean absolute SHAP value across all customers)
-- **Local** per-customer waterfall explanations, translated into plain-English narratives (e.g. *"This customer has a predicted churn probability of 83%. Factors increasing churn risk: Contract=Month-to-month, InternetService=Fiber optic..."*)
-
-### 7. Churn Risk × LTV Priority Matrix
-`src/recommendations.py` implements the canonical, algorithmic per-customer recommendation logic:
-
-| Churn Risk | LTV | Priority Label | Action |
-|---|---|---|---|
-| High | High | **Save Immediately** | Personalized retention offer + priority outreach |
-| High | Medium | **Targeted Retention** | Lighter-touch retention offer |
-| High | Low | **Low Priority** | Minimal/no intervention |
-| Low | High | **Maintain Loyalty** | Loyalty rewards, upsell premium features |
-| Low | Medium | **Grow Engagement** | Standard engagement + light upsell nudges |
-| Low | Low | **Monitor** | No action needed |
-
-A separate Segment → Action table exists as a narrative overlay for segment-level dashboard messaging, but the priority matrix above is what actually drives every per-customer recommendation — if the two ever disagree for a specific customer, the priority matrix wins.
+These values are imputed to zero rather than removing
+the entire customer record.
 
 ---
 
-## Dashboard
+## 2. RFM Feature Engineering
 
-A 6-page **Streamlit** dashboard ties the whole pipeline together:
+RFM analysis characterizes customer behavior using
+three complementary dimensions.
 
-| Page | Contents |
-|---|---|
-| 1. Executive Overview | KPIs — churn rate, avg LTV, high-risk customer count, segment breakdown |
-| 2. Segments | Cluster profiles, RFM distributions, segment naming rationale |
-| 3. Churn Prediction | Model performance, risk distribution, high-risk customer table |
-| 4. LTV Prediction | Predicted LTV distribution, tier breakdown, model performance |
-| 5. SHAP Explainability | Global feature importance + individual customer narratives |
-| 6. Recommendations | Interactive Churn Risk × LTV priority matrix table, filterable by segment/tier |
+| Component | Definition | Project Feature |
+| :--- | :--- | :--- |
+| Recency | Time since latest activity | Days since last activity |
+| Frequency | Frequency of engagement | Active days in last 90 days |
+| Monetary | Customer spending | MonthlyCharges |
 
-> **Note**: v1 prioritizes full functional correctness across all 6 pages over visual styling — visual polish is a planned follow-up pass.
+Recency and frequency use simulated behavioral features.
+Monetary uses an observed billing attribute.
+
+Each dimension is transformed into a score between 1 and 5
+using quantile-based scoring.
+
+The resulting representation is:
+
+$$
+RFM_i = (R_i,F_i,M_i)
+$$
+
+Quantile scoring creates a common scale for comparing
+customers across different behavioral dimensions.
+
+A percentile-rank fallback handles cases where quantile
+binning produces insufficient distinct groups.
 
 ---
 
-## Project Structure
+## 3. Customer Segmentation
+
+The system applies K-Means clustering to RFM scores.
+
+K-Means partitions customers into clusters by minimizing
+within-cluster squared distances.
+
+$$
+J =
+\sum_{i=1}^{n}
+\|x_i-\mu_{c_i}\|_2^2
+$$
+
+Where:
+
+- x represents the customer's RFM feature vector.
+- mu represents a cluster centroid.
+- c represents the assigned cluster.
+
+### Selecting the Number of Clusters
+
+The implementation supports two evaluation approaches:
+
+#### Elbow Method
+
+Measures how within-cluster inertia changes as the
+number of clusters increases.
+
+#### Silhouette Score
+
+Measures how closely a customer matches its assigned
+cluster compared with neighboring clusters.
+
+$$
+s(i) =
+\frac{b(i)-a(i)}
+{\max(a(i),b(i))}
+$$
+
+Where:
+
+- a(i) is the mean intra-cluster distance.
+- b(i) is the mean distance to the nearest alternative cluster.
+
+The search supports candidate values from k = 3 to k = 8.
+
+The recorded modeling notebooks and dashboard use k = 5.
+
+### Business-Oriented Segmentation
+
+Clusters are mapped to predefined behavioral archetypes:
+
+| Segment | General Interpretation |
+| :--- | :--- |
+| Champions | Strong engagement and customer value |
+| Loyal Customers | Consistent customer activity |
+| At Risk | Declining engagement |
+| New / Low Engagement | Limited established activity |
+| Lost | Weak recent engagement |
+
+Cluster naming is based on proximity between cluster
+profiles and predefined RFM archetypes.
+
+Ambiguous matches are flagged rather than treated as
+certain business classifications.
+
+---
+
+## 4. Customer Churn Classification
+
+Customer churn prediction is formulated as a binary
+classification problem.
+
+| Label | Meaning |
+| :--- | :--- |
+| 0 | Customer retained |
+| 1 | Customer churned |
+
+The classifier uses XGBoost, a gradient-boosted decision
+tree algorithm that combines multiple weak learners.
+
+Conceptually:
+
+$$
+\hat{y}_i =
+\sum_{t=1}^{T} f_t(x_i)
+$$
+
+For binary classification, the model transforms the
+raw score into a logistic output.
+
+### Handling Class Imbalance
+
+The dataset contains approximately 26.5% churned
+customers.
+
+A model optimized solely for accuracy may perform
+poorly on this minority class.
+
+The implementation uses class weighting:
+
+$$
+w_+ =
+\frac{N_{negative}}{N_{positive}}
+$$
+
+The weight is recalculated independently using each
+training fold's class distribution.
+
+This avoids deriving class weights from the held-out
+fold's target distribution.
+
+### Classifier Configuration
+
+| Hyperparameter | Value |
+| :--- | :--- |
+| Number of estimators | 300 |
+| Maximum tree depth | 4 |
+| Learning rate | 0.05 |
+| Subsample | 0.8 |
+| Column subsample | 0.8 |
+| Tree method | hist |
+| Native categorical features | Enabled |
+| Evaluation metric | aucpr |
+| Random state | 42 |
+
+### Risk Threshold
+
+The model uses a score threshold of 0.5 to distinguish
+high-risk and low-risk customers.
+
+Because class weighting can affect probability calibration,
+the predicted scores should be treated as prioritization
+signals rather than calibrated event probabilities.
+
+---
+
+## 5. Customer Lifetime Value Regression
+
+The LTV model estimates a simulated measure of projected
+12-month customer revenue.
+
+The synthetic target follows the approximate structure:
+
+$$
+LTV_{12m} =
+12 \times MonthlyCharges
+\times RetentionMultiplier
++
+\epsilon
+$$
+
+The retention multiplier depends partly on observed
+churn outcomes and spending behavior.
+
+The target is clipped to nonnegative values.
+
+An XGBoost regressor is trained to predict this
+synthetic target.
+
+### Why Regression?
+
+Churn classification identifies whether a customer
+may leave.
+
+LTV regression estimates a continuous customer-value
+measure, allowing the system to prioritize customers
+with potentially different economic importance.
+
+The model demonstrates regression methodology on
+a simulated target rather than validating real-world LTV.
+
+---
+
+## 6. Out-of-Fold Churn Predictions
+
+The LTV model incorporates churn model outputs as an
+additional predictive feature.
+
+Directly using in-sample churn predictions could introduce
+overly optimistic information into downstream training.
+
+The original LTV notebook generates out-of-fold churn
+predictions using stratified 5-fold cross-validation.
+
+```mermaid
+flowchart TD
+    A[Customer Dataset] --> B[Stratified 5-Fold Split]
+
+    B --> C[Train Churn Classifier on 4 Folds]
+    C --> D[Predict Held-Out Fold]
+
+    D --> E[Repeat for All Folds]
+    E --> F[Out-of-Fold Churn Scores]
+
+    F --> G[Combine With Customer Features]
+    G --> H[XGBoost LTV Regressor]
+    H --> I[Predicted Customer Value]
+```
+
+Each customer's out-of-fold churn prediction is generated
+by a classifier that did not directly train on that row.
+
+The ground-truth churn label is excluded from the
+LTV regressor's input features.
+
+The synthetic LTV target and its derived tier are
+also excluded from predictor features.
+
+### Evaluation Caveat
+
+RFM scoring and segmentation are performed on the
+full dataset before the modeling splits.
+
+In addition, the out-of-fold churn predictions are
+constructed before the downstream LTV evaluation splits.
+
+Therefore, the complete evaluation should not be
+described as strictly leakage-free.
+
+A stronger implementation would fit data-dependent
+preprocessing within each training fold and use nested
+cross-fitting for the downstream regression evaluation.
+
+---
+
+## Model Performance
+
+### Churn Classification
+
+The original notebook records the following
+five-fold cross-validation results.
+
+| Fold | Recall | ROC-AUC | Average Precision |
+| ---: | ---: | ---: | ---: |
+| 1 | 0.7433 | 0.8370 | 0.6292 |
+| 2 | 0.7460 | 0.8334 | 0.6367 |
+| 3 | 0.7299 | 0.8359 | 0.6311 |
+| 4 | 0.6702 | 0.8093 | 0.5980 |
+| 5 | 0.7433 | 0.8289 | 0.6326 |
+| Mean | 0.7266 | 0.8289 | 0.6255 |
+
+### Recorded Test-Set Results
+
+| Metric | Value |
+| :--- | ---: |
+| Recall | 0.7246 |
+| ROC-AUC | 0.8264 |
+| Average Precision | 0.6320 |
+| Test records | 1,409 |
+
+Average precision is labeled PR-AUC in the original
+implementation and is computed using
+average_precision_score.
+
+### Recall
+
+$$
+Recall =
+\frac{TP}{TP+FN}
+$$
+
+Recall measures the fraction of actual churners
+identified by the classifier.
+
+This metric is particularly relevant when missing
+a churn-risk customer has meaningful business costs.
+
+### ROC-AUC
+
+Measures the model's ability to rank positive
+examples above negative examples across thresholds.
+
+### Average Precision
+
+Summarizes precision-recall performance and is
+particularly useful for imbalanced classification.
+
+---
+
+## LTV Regression Performance
+
+| Metric | 5-Fold CV Mean | Test Set |
+| :--- | ---: | ---: |
+| MAE | 175.80 | 171.00 |
+| RMSE | 251.19 | 246.24 |
+| R² | 0.574 | 0.589 |
+| MAPE | 83.3% | 83.9% |
+
+### Mean Absolute Error
+
+$$
+MAE =
+\frac{1}{n}
+\sum_{i=1}^{n}|y_i-\hat{y}_i|
+$$
+
+### Root Mean Squared Error
+
+$$
+RMSE =
+\sqrt{
+\frac{1}{n}
+\sum_{i=1}^{n}(y_i-\hat{y}_i)^2
+}
+$$
+
+### Coefficient of Determination
+
+$$
+R^2 =
+1 -
+\frac{
+\sum_i(y_i-\hat{y}_i)^2
+}{
+\sum_i(y_i-\bar{y})^2
+}
+$$
+
+The recorded R² indicates that the regressor explains
+approximately 59% of the variation in the simulated
+target on the recorded test split.
+
+The high MAPE indicates substantial relative prediction
+error and should not be omitted when assessing the model.
+
+All results require independent reproduction.
+
+---
+
+## Explainable AI with SHAP
+
+The project uses SHAP TreeExplainer to investigate
+the contributions of input features to model predictions.
+
+The explanation framework represents model output
+as a baseline plus feature contributions:
+
+$$
+f(x) =
+\phi_0 + \sum_{j=1}^{d}\phi_j
+$$
+
+### Global Explainability
+
+Global feature importance is obtained using
+mean absolute SHAP values.
+
+$$
+I_j =
+\frac{1}{n}
+\sum_{i=1}^{n}|\phi_{ij}|
+$$
+
+This helps identify features that contribute strongly
+to predictions across customers.
+
+### Local Explainability
+
+Customer-level explanations investigate why an
+individual customer receives a particular model score.
+
+The implementation supports:
+
+- Global feature importance.
+- Individual feature contributions.
+- Customer-level waterfall explanations.
+- Natural-language interpretation of model drivers.
+
+SHAP explanations describe model behavior and
+should not be interpreted as evidence of causality.
+
+---
+
+## Customer Retention Recommendation Engine
+
+Predictive scores are transformed into actionable
+categories using a six-cell decision matrix.
+
+### LTV Tier Assignment
+
+| Tier | Percentile |
+| :--- | :--- |
+| High | At or above the 75th percentile |
+| Medium | 50th to below the 75th percentile |
+| Low | Below the 50th percentile |
+
+### Churn Risk × LTV Priority Matrix
+
+| Churn Risk | LTV Tier | Priority | Recommended Action |
+| :--- | :--- | :--- | :--- |
+| High | High | Save Immediately | Priority retention outreach |
+| High | Medium | Targeted Retention | Selective retention offers |
+| High | Low | Low Priority | Minimal intervention |
+| Low | High | Maintain Loyalty | Loyalty rewards and upselling |
+| Low | Medium | Grow Engagement | Engagement initiatives |
+| Low | Low | Monitor | Monitor customer behavior |
+
+The recommendation module is a deterministic
+rule-based system rather than a separately trained
+recommendation model.
+
+The interventions are proposed business actions.
+Their actual effectiveness has not been established
+through causal evaluation or randomized experiments.
+
+---
+
+## Interactive Analytics Dashboard
+
+The Streamlit application provides six dedicated
+analytics pages.
+
+| Page | Functionality |
+| :--- | :--- |
+| Executive Overview | Customer KPIs and priority distribution |
+| Segments | RFM distributions and cluster profiles |
+| Churn Prediction | Risk scores and model performance |
+| LTV Prediction | Predicted values and customer tiers |
+| SHAP Explainability | Global and individual explanations |
+| Recommendations | Filterable retention priority matrix |
+
+The dashboard loads saved XGBoost model artifacts
+instead of retraining the models during navigation.
+
+Streamlit caching is used for model loading and
+data preparation.
+
+The preprocessing and K-Means segmentation
+pipeline is executed for dashboard scoring.
+
+---
+
+## Repository Structure
 
 ```
-customer-intelligence-platform/
-├── data/
-│   ├── raw/                 # original Telco CSV (gitignored)
-│   ├── interim/              # cleaned data
-│   └── processed/            # feature-engineered dataset(s)
-├── notebooks/                # EDA + prototyping (01–06)
-├── src/
-│   ├── config.py              # thresholds, paths, constants
-│   ├── data_loader.py         # load + validate raw CSV
-│   ├── preprocessing.py       # cleaning, dtype fixes
-│   ├── feature_engineering.py # RFM + synthetic behavioral features + LTV target
-│   ├── segmentation.py        # K-Means clustering + cluster naming
-│   ├── churn_model.py         # XGBoost churn classifier
-│   ├── ltv_model.py           # XGBoost LTV regressor
-│   ├── explainability.py      # SHAP global + local explanations
-│   ├── recommendations.py     # Churn Risk × LTV priority matrix
-│   └── utils.py                # shared helpers
-├── models/                    # saved .joblib model artifacts (gitignored)
+Customer-Intelligence-Platform/
+│
 ├── app/
-│   ├── streamlit_app.py       # dashboard entrypoint
-│   └── pages/                 # 6-page multipage app
-├── tests/                      # pytest unit tests
-├── environment.yml
+│   ├── streamlit_app.py
+│   └── pages/
+│       ├── 1_Executive_Overview.py
+│       ├── 2_Segments.py
+│       ├── 3_Churn_Prediction.py
+│       ├── 4_LTV_Prediction.py
+│       ├── 5_SHAP_Explainability.py
+│       └── 6_Recommendations.py
+│
+├── src/
+│   ├── config.py
+│   ├── data_loader.py
+│   ├── preprocessing.py
+│   ├── feature_engineering.py
+│   ├── segmentation.py
+│   ├── churn_model.py
+│   ├── ltv_model.py
+│   ├── explainability.py
+│   ├── recommendations.py
+│   └── utils.py
+│
+├── notebooks/
+├── models/
+├── data/
+├── reports/
+├── tests/
+│   ├── test_feature_engineering.py
+│   └── test_recommendation.py
+│
+├── requirements.txt
 ├── pyproject.toml
+├── .gitignore
 └── README.md
 ```
+
+The churn and LTV modeling notebooks contain saved
+experimental outputs.
+
+Some other notebook files are currently placeholders.
+
+---
+
+## Technology Stack
+
+| Layer | Technology |
+| :--- | :--- |
+| Programming | Python 3.11+ |
+| Data Processing | Pandas, NumPy |
+| Unsupervised Learning | Scikit-learn, K-Means |
+| Classification | XGBoost |
+| Regression | XGBoost |
+| Explainability | SHAP |
+| Visualization | Plotly |
+| Dashboard | Streamlit |
+| Model Serialization | Joblib |
+| Testing | Pytest |
+| Package Configuration | pyproject.toml |
 
 ---
 
 ## Getting Started
 
+### 1. Clone the Repository
+
 ```bash
-# 1. Clone the repo
-git clone https://github.com/Gautham118/Customer_Intelligence_Platform.git
-cd Customer_Intelligence_Platform
+git clone https://github.com/Raja-bibla/-Customer-Intelligence-Platform.git
+cd ./-Customer-Intelligence-Platform
+```
 
-# 2. Create and activate the conda environment
-conda env create -f environment.yml
-conda activate ml_env
+### 2. Create a Virtual Environment
 
-# 3. Place the raw dataset
-# Download "Telco Customer Churn" from Kaggle and place it at:
-# data/raw/telco_customer_churn.csv
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+```
 
-# 4. Run tests
-pytest
+### 3. Install Dependencies
 
-# 5. Launch the dashboard
+```bash
+python -m pip install -r requirements.txt
+python -m pip install pytest jupyter
+```
+
+### 4. Prepare the Dataset
+
+Obtain an authorized copy of the Telco Customer
+Churn dataset.
+
+The expected file location is:
+
+```
+data/raw/telco_customer_churn.csv
+```
+
+### 5. Prepare Model Artifacts
+
+The dashboard expects the following trained models:
+
+```
+models/churn_model.joblib
+models/ltv_model.joblib
+```
+
+Only load serialized Joblib model files from
+trusted sources.
+
+The original training workflows are available in:
+
+```
+notebooks/04_churn_modeling.ipynb
+notebooks/05_ltv_modeling.ipynb
+```
+
+### 6. Run the Tests
+
+```bash
+python -m pytest
+```
+
+### 7. Launch the Dashboard
+
+```bash
 streamlit run app/streamlit_app.py
 ```
 
-The package is installed in editable mode (`pip install -e .`, via `environment.yml`) so `src/` modules are importable from notebooks and the Streamlit app.
+The installation instructions follow the current
+repository configuration but have not been
+independently executed.
 
 ---
 
-## Example Insights
+## Design Decisions
 
-- **Contract type and internet service type are the strongest churn drivers** — month-to-month contracts and fiber-optic customers show materially higher churn risk than longer-term contracts or DSL/no-internet customers.
-- Roughly **36% of the customer base** is flagged as high churn risk (probability ≥ 0.5), but only a subset of those are also high-LTV — the priority matrix filters this down to the customers where retention spend is actually worth it.
-- The LTV model's top predictive signals are RFM segment and cluster assignment, reinforcing that behavioral/engagement patterns — not just raw billing amount — drive projected future value.
+### Why K-Means?
+
+K-Means provides a straightforward mechanism for
+grouping customers with similar RFM characteristics.
+
+### Why XGBoost?
+
+Gradient-boosted trees can model nonlinear
+relationships and interactions within tabular data.
+
+### Why Recall?
+
+Missing customers who are likely to churn may
+represent lost retention opportunities.
+
+### Why Out-of-Fold Predictions?
+
+Cross-fitted predictions reduce direct in-sample
+prediction reuse in downstream model training.
+
+### Why SHAP?
+
+Predictive analytics becomes easier to inspect
+when feature contributions are available at both
+global and individual-customer levels.
+
+### Why Combine Churn and LTV?
+
+Risk and customer value represent different
+dimensions of retention prioritization.
+
+Combining them supports more differentiated
+decision-making than churn scores alone.
 
 ---
 
-## Known Limitations & Caveats
+## Testing Strategy
 
-- **Synthetic data**: behavioral features and the LTV target are simulated, disclosed proxies — not observed real-world transactional data. See [Dataset & Synthetic Feature Disclosure](#dataset--synthetic-feature-disclosure).
-- **Uncalibrated churn probabilities**: `scale_pos_weight` trades probability calibration for better recall on the minority class. Probabilities should be read as a ranking signal, not literal likelihoods.
-- **Out of scope for v1** (by design): survival analysis, BG/NBD or Gamma-Gamma probabilistic LTV models, uplift/causal modeling, database persistence, cloud deployment. Dockerization is a stretch goal for after v1 polish.
+The repository includes unit test files covering:
+
+- Feature engineering.
+- RFM scoring.
+- Synthetic feature generation.
+- LTV tier assignment.
+- Recommendation rules.
+
+The test suite has not been independently executed
+during repository review.
 
 ---
 
-## Tech Stack
+## Current Limitations
 
-Python 3.11 · pandas · NumPy · scikit-learn · XGBoost · SHAP · Streamlit · Plotly · pytest · black · ruff
+- Behavioral features are partially simulated.
+- LTV is a synthetic target, not observed future revenue.
+- Churn scores are not probability-calibrated.
+- Preprocessing is not fully isolated within CV folds.
+- Downstream evaluation requires nested cross-fitting.
+- The LTV model reports substantial relative error.
+- Retention recommendations are rule-based.
+- Intervention profitability has not been established.
+- Generalization to other customer populations is unverified.
+- Some notebook files are placeholders.
+- Independent benchmark reproduction is required.
+- Dependency versions are not fully pinned.
+
+---
+
+## Future Roadmap
+
+### Machine Learning Improvements
+
+- [ ] Reproduce the original model benchmarks.
+- [ ] Establish fully fold-isolated preprocessing.
+- [ ] Implement nested cross-validation.
+- [ ] Calibrate churn probabilities.
+- [ ] Evaluate Brier score and calibration curves.
+- [ ] Compare Logistic Regression, Random Forest and XGBoost.
+- [ ] Perform hyperparameter optimization.
+- [ ] Evaluate clustering stability.
+- [ ] Conduct feature ablation experiments.
+
+### Customer Analytics
+
+- [ ] Introduce observed transactional data.
+- [ ] Evaluate real future customer revenue.
+- [ ] Explore BG/NBD and Gamma-Gamma models.
+- [ ] Investigate survival analysis for churn timing.
+- [ ] Evaluate retention interventions using uplift modeling.
+
+### ML Engineering
+
+- [ ] Add experiment tracking with MLflow.
+- [ ] Introduce reproducible dependency versions.
+- [ ] Implement automated model evaluation.
+- [ ] Add model drift monitoring.
+- [ ] Create an inference API.
+- [ ] Containerize the application with Docker.
+- [ ] Introduce continuous integration for tests.
+
+These are proposed extensions and are not presented
+as completed implementation features.
+
+---
+
+## Original Project and Attribution
+
+This repository contains an imported implementation
+of the Customer Intelligence Platform.
+
+Original source repository:
+
+[Gautham118/Customer_Intelligence_Platform](https://github.com/Gautham118/Customer_Intelligence_Platform)
+
+Credit for the original implementation, methodology,
+trained artifacts and recorded experimental results
+belongs to the original developers.
+
+Dataset attribution:
+
+[Telco Customer Churn Dataset](https://www.kaggle.com/datasets/blastchar/telco-customer-churn)
+
+Reuse and redistribution are subject to the applicable
+original licenses and copyright holders' permissions.
+
+---
+
+<div align="center">
+
+### From Customer Data to Predictive Intelligence
+
+**Machine Learning · Data Science · Explainable AI ·
+Customer Analytics · Decision Intelligence**
+
+</div>
